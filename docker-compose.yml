@@ -1,0 +1,79 @@
+version: "3.9"
+
+networks:
+  pulsar-net:
+    driver: bridge
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    networks: [pulsar-net]
+    environment:
+      POSTGRES_DB:       pulsar
+      POSTGRES_USER:     pulsar
+      POSTGRES_PASSWORD: pulsar
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U pulsar"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    networks: [pulsar-net]
+    volumes:
+      - redis_data:/data
+
+  pulsar-market:
+    build:
+      context: ./pulsar-market
+      dockerfile: Dockerfile
+    networks: [pulsar-net]
+    environment:
+      TWELVE_DATA_KEY: ${TWELVE_DATA_KEY}
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
+  pulsar-signal:
+    build:
+      context: ./pulsar-signal
+      dockerfile: Dockerfile
+    networks: [pulsar-net]
+    environment:
+      DB_HOST:     postgres
+      DB_NAME:     pulsar
+      DB_USER:     pulsar
+      DB_PASS:     pulsar
+      REDIS_HOST:  redis
+      MARKET_HOST: pulsar-market
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      pulsar-market:
+        condition: service_started
+    restart: unless-stopped
+
+  pulsar-ui:
+    build:
+      context: ./pulsar-ui
+      dockerfile: Dockerfile
+    networks: [pulsar-net]
+    environment:
+      VITE_SIGNAL_URL: http://pulsar-signal:8082
+    ports:
+      - "15173:80"
+    depends_on:
+      - pulsar-signal
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  redis_data:

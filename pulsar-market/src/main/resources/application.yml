@@ -1,0 +1,11 @@
+server:
+  port: 8081
+
+pulsar:
+  market:
+    twelve-data-key: ${TWELVE_DATA_KEY:demo}
+    binance-base-url: https://api.binance.com
+
+logging:
+  level:
+    com.pulsar: INFO

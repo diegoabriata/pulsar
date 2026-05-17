@@ -1,0 +1,11 @@
+.env
+*/target/
+*.jar
+*.class
+pulsar-ui/node_modules/
+pulsar-ui/dist/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
