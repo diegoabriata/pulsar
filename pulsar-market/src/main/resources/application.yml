@@ -1,6 +1,12 @@
 server:
   port: 8081
 
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: 6379
+
 pulsar:
   market:
     twelve-data-key: ${TWELVE_DATA_KEY:demo}

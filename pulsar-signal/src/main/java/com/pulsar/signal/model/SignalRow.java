@@ -3,6 +3,7 @@ package com.pulsar.signal.model;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "signals", indexes = {
@@ -17,13 +18,13 @@ public class SignalRow {
 
     @PrePersist
     public void prePersist() {
-        if (id == null) id = java.util.UUID.randomUUID().toString();
+        if (id == null) id = UUID.randomUUID().toString();
     }
 
-    @Column(nullable = false, length = 20) private String  asset;
-    @Column(nullable = false, length = 10) private String  market;    // CRYPTO|STOCK|INDEX|FOREX
-    @Column(nullable = false, length = 5)  private String  timeframe;
-    @Column(nullable = false, length = 6)  private String  bias;      // LONG|SHORT
+    @Column(nullable = false, length = 20) private String asset;
+    @Column(nullable = false, length = 10) private String market;     // CRYPTO | STOCK | INDEX | FOREX
+    @Column(nullable = false, length = 5)  private String timeframe;
+    @Column(nullable = false, length = 6)  private String bias;       // LONG | SHORT
 
     private double entryPrice;
     private double stopLoss;
@@ -39,7 +40,8 @@ public class SignalRow {
     private double atr;
     private double volumeRatio;
 
-    @Column(length = 600) private String summary;
+    @Column(length = 600)
+    private String summary;
 
     @Builder.Default
     @Column(nullable = false)

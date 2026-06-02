@@ -7,6 +7,7 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: false
+    open-in-view: false        # ← elimina el WARN del startup
   data:
     redis:
       host: ${REDIS_HOST:redis}
@@ -18,7 +19,8 @@ server:
 pulsar:
   signal:
     market-url: http://${MARKET_HOST:pulsar-market}:8081
-    schedule-ms: 90000
+    schedule-ms: 360000
+    cors-origins: ${CORS_ORIGINS:*}
     cryptos:
       - BTCUSDT
       - ETHUSDT
@@ -32,7 +34,6 @@ pulsar:
       - DOTUSDT
       - MATICUSDT
       - NEARUSDT
-      - XAUUSDT      # Gold vs USDT en Binance
     stocks:
       - AAPL
       - NVDA
@@ -47,13 +48,14 @@ pulsar:
       - PLTR
       - MSTR
     indices:
-      - QQQ           # Nasdaq 100 ETF
-      - SPY           # S&P 500 ETF
+      - QQQ
+      - SPY
     forex:
       - EUR/USD
       - GBP/USD
       - USD/JPY
       - USD/CHF
+      - XAU/USD   # ← Gold vía TwelveData (funciona correctamente)
 
 logging:
   level:

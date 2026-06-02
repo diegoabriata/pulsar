@@ -8,15 +8,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+
 import java.net.URI;
 import java.net.http.*;
 import java.time.Duration;
 import java.util.*;
 
-/**
- * Fetches OHLCV candles from Binance for all USDT pairs (crypto + XAUUSDT).
- * Rate-limit free for public endpoints.
- */
 @Service @RequiredArgsConstructor @Slf4j
 public class BinanceCandleService {
 
@@ -25,10 +22,6 @@ public class BinanceCandleService {
     private static final HttpClient   HTTP   = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10)).build();
 
-    /**
-     * Maps internal TF names to Binance interval strings.
-     * 4h → "4h", 15m → "15m", 1h → "1h", 5m → "5m"
-     */
     private String toBinanceTf(String tf) {
         return switch (tf) {
             case "5m"  -> "5m";
@@ -39,11 +32,10 @@ public class BinanceCandleService {
         };
     }
 
-    @Cacheable(value = "candles", key = "#symbol + #tf")
-    public Optional<CandleData> fetch(String symbol, String tf) {
+    @Cacheable(value = "candles", key = "#symbol + ':' + #tf", unless = "#result == null")
+    public CandleData fetch(String symbol, String tf) {
         try {
             String interval = toBinanceTf(tf);
-            // 200 candles is enough for EMA50 + MACD(26+9) + buffer
             String url = props.getBinanceBaseUrl()
                     + "/api/v3/klines?symbol=" + symbol
                     + "&interval=" + interval + "&limit=200";
@@ -54,32 +46,32 @@ public class BinanceCandleService {
 
             if (resp.statusCode() != 200) {
                 log.warn("Binance {} {}: HTTP {}", symbol, tf, resp.statusCode());
-                return Optional.empty();
+                return null;
             }
 
             JsonNode arr = MAPPER.readTree(resp.body());
-            if (!arr.isArray() || arr.size() == 0) return Optional.empty();
+            if (!arr.isArray() || arr.size() == 0) return null;
 
             List<Double> open = new ArrayList<>(), high = new ArrayList<>(),
-                         low  = new ArrayList<>(), close = new ArrayList<>(),
-                         vol  = new ArrayList<>();
+                    low  = new ArrayList<>(), close = new ArrayList<>(),
+                    vol  = new ArrayList<>();
             List<Long>   time = new ArrayList<>();
 
             for (JsonNode k : arr) {
-                time .add(k.get(0).asLong());
-                open .add(k.get(1).asDouble());
-                high .add(k.get(2).asDouble());
-                low  .add(k.get(3).asDouble());
+                time.add(k.get(0).asLong());
+                open.add(k.get(1).asDouble());
+                high.add(k.get(2).asDouble());
+                low.add(k.get(3).asDouble());
                 close.add(k.get(4).asDouble());
-                vol  .add(k.get(5).asDouble());
+                vol.add(k.get(5).asDouble());
             }
 
-            return Optional.of(CandleData.builder()
-                    .open(open).high(high).low(low).close(close).volume(vol).time(time).build());
+            return CandleData.builder()
+                    .open(open).high(high).low(low).close(close).volume(vol).time(time).build();
 
         } catch (Exception e) {
             log.warn("Binance {} {}: {}", symbol, tf, e.getMessage());
-            return Optional.empty();
+            return null;
         }
     }
 }

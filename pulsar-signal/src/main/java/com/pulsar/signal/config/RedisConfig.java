@@ -13,16 +13,14 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 @Configuration
 public class RedisConfig {
     @Bean
-    public RedisTemplate<String, Object> redisTemplate(RedisConnectionFactory factory) {
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule());
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+    public RedisTemplate<String, Object> redisTemplate(RedisConnectionFactory factory,
+                                                       ObjectMapper objectMapper) {
         RedisTemplate<String, Object> tpl = new RedisTemplate<>();
         tpl.setConnectionFactory(factory);
         tpl.setKeySerializer(new StringRedisSerializer());
         tpl.setHashKeySerializer(new StringRedisSerializer());
-        tpl.setValueSerializer(new GenericJackson2JsonRedisSerializer(mapper));
-        tpl.setHashValueSerializer(new GenericJackson2JsonRedisSerializer(mapper));
+        tpl.setValueSerializer(new GenericJackson2JsonRedisSerializer(objectMapper));
+        tpl.setHashValueSerializer(new GenericJackson2JsonRedisSerializer(objectMapper));
         tpl.afterPropertiesSet();
         return tpl;
     }
